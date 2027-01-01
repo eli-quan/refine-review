@@ -10,8 +10,13 @@ PAPER is a .pdf, .md or .txt file.  Providers (base URL and key variable):
     deepseek    https://api.deepseek.com         DEEPSEEK_API_KEY
     openrouter  https://openrouter.ai/api/v1     OPENROUTER_API_KEY
     anthropic   https://api.anthropic.com/v1     ANTHROPIC_API_KEY
+    gemini      https://generativelanguage.googleapis.com/v1beta/openai   GEMINI_API_KEY
+    qwen        https://dashscope.aliyuncs.com/compatible-mode/v1         DASHSCOPE_API_KEY
+    kimi        https://api.moonshot.cn/v1       MOONSHOT_API_KEY
+    mistral     https://api.mistral.ai/v1        MISTRAL_API_KEY
     ollama      http://localhost:11434/v1        (no key)
-or any other endpoint with --base-url and --api-key-env.
+or any other endpoint with --base-url and --api-key-env (for example vLLM, LM Studio, or a provider's
+regional endpoint).
 
 Each stage prompt in prompts/ is sent with the files it reads pasted in (paper.md with line numbers),
 and the model replies with the content of the stage's output file, which this script writes.  The
@@ -46,6 +51,10 @@ PRESETS = {
     "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY", "deepseek-chat"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", None),
     "anthropic": ("https://api.anthropic.com/v1", "ANTHROPIC_API_KEY", None),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", None),
+    "qwen": ("https://dashscope.aliyuncs.com/compatible-mode/v1", "DASHSCOPE_API_KEY", None),
+    "kimi": ("https://api.moonshot.cn/v1", "MOONSHOT_API_KEY", None),
+    "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY", None),
     "ollama": ("http://localhost:11434/v1", None, None),
 }
 MODES = {  # segment target/max words, verify batch, refine batch (smaller than the agent workflow's,

@@ -1,5 +1,10 @@
 # Notice: provenance and independence
 
+refine-review
+Copyright 2027 eli-quan
+
+Licensed under the Apache License, Version 2.0 (see [LICENSE](LICENSE)).
+
 `refine-review` is an independent implementation of a pre-submission review workflow for research papers. Its general approach is modelled on the workflow that the refine.ink service describes publicly.
 
 ## What it was built from

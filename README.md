@@ -1,10 +1,11 @@
 # refine-review
 
-**A multi-agent, pre-submission error check for research papers. Runs as an agent skill in Claude Code, Codex and other agent tools, or on any OpenAI-compatible model API (ChatGPT/OpenAI, DeepSeek, OpenRouter, local models).**
+**A multi-agent, pre-submission error check for research papers, for any LLM.** Claude, GPT/ChatGPT, DeepSeek, Gemini, Qwen, Kimi, Mistral, Llama or any local model: run it as a skill in your agent tool, or point it at any model API.
 
-![Claude Code](https://img.shields.io/badge/Claude%20Code-skill-d97757)
-![Codex](https://img.shields.io/badge/Codex-skill-412991)
+![Works with any LLM](https://img.shields.io/badge/works%20with-any%20LLM-2ea44f)
+![Agent skill](https://img.shields.io/badge/agent-skill-d97757)
 ![OpenAI-compatible APIs](https://img.shields.io/badge/API-OpenAI--compatible-10a37f)
+![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange)
 
@@ -70,44 +71,70 @@ PDF ─convert─> paper.md ─segment─> segNN ─┬─ segment reviewers (on
 | Overall feedback | 1 agent | Drafts the themes, then re-reads every sentence against the paper. |
 | Render | script | Writes `report.md` and `report.json`. |
 
+## Works with any LLM
+
+The pipeline is plain files: each stage is a Markdown prompt that reads files and writes one output file, and the glue is ordinary Python. Nothing in it depends on one vendor's model. You can run it in three ways.
+
+| How you run it | Models | Web checks |
+|---|---|---|
+| **Agent tool with subagents**, e.g. Claude Code | the tool's model | yes |
+| **Agent tool without subagents**, e.g. Codex, or any coding agent that can read, write and run commands | the tool's model: GPT, Claude, DeepSeek, Qwen, local models... | yes, if the tool can search the web |
+| **`run_pipeline.py` on a chat API**, no agent tool | anything with an OpenAI-compatible endpoint | no |
+
+Built-in presets of `run_pipeline.py`:
+
+| `--provider` | Models | Key variable |
+|---|---|---|
+| `openai` | GPT / ChatGPT models | `OPENAI_API_KEY` |
+| `anthropic` | Claude | `ANTHROPIC_API_KEY` |
+| `deepseek` | DeepSeek (default model `deepseek-chat`) | `DEEPSEEK_API_KEY` |
+| `gemini` | Gemini | `GEMINI_API_KEY` |
+| `qwen` | Qwen (Alibaba DashScope) | `DASHSCOPE_API_KEY` |
+| `kimi` | Kimi (Moonshot) | `MOONSHOT_API_KEY` |
+| `mistral` | Mistral | `MISTRAL_API_KEY` |
+| `openrouter` | hundreds of models through one key | `OPENROUTER_API_KEY` |
+| `ollama` | local models (Llama, Qwen, DeepSeek, Gemma...) | none |
+
+Any other OpenAI-compatible server works with `--base-url` and `--api-key-env`, for example vLLM, LM Studio, or a provider's regional endpoint. Larger models with long context windows give better reviews: every stage reads the whole paper.
+
 ## Quick start
 
 **Requirements**
 - Python 3.10 or later, with PyMuPDF: `pip install pymupdf`.
-- One of: an agent tool that reads `SKILL.md` skills (Claude Code, Codex, and others that follow the same format), or an API key for any OpenAI-compatible model endpoint.
+- An agent tool that loads `SKILL.md` skills, or an API key for any model endpoint above.
 - Optional: a Mathpix account (`MATHPIX_APP_ID`, `MATHPIX_APP_KEY`), for more faithful math conversion or for scanned PDFs.
 
-### Option A: Claude Code
+### Option A: as a skill in your agent tool
 
-```bash
-git clone https://github.com/eli-quan/refine-review.git ~/.claude/skills/refine-review
+Clone the repository into the folder your tool loads skills from:
+
+| Tool | Command |
+|---|---|
+| Claude Code | `git clone https://github.com/eli-quan/refine-review.git ~/.claude/skills/refine-review` |
+| Codex | `git clone https://github.com/eli-quan/refine-review.git ~/.codex/skills/refine-review` |
+| other agent tools | clone it anywhere, then put it in the tool's skills folder or tell the agent to follow `refine-review/SKILL.md` |
+
+On Windows, replace `~` with `$env:USERPROFILE` in PowerShell. Restart the tool, open the folder that holds your paper, and ask:
+
+```
+Run refine-review on paper/draft.pdf
 ```
 
-Start Claude Code in the folder that holds your paper and ask `Run refine-review on paper/draft.pdf`. The stages run as parallel subagents.
+A tool that can launch subagents runs the review stages in parallel; one that cannot runs them one after another.
 
-### Option B: Codex (or another agent tool)
-
-```bash
-git clone https://github.com/eli-quan/refine-review.git ~/.codex/skills/refine-review
-```
-
-Restart Codex, then ask `Run refine-review on paper/draft.pdf`. For other agent tools, put the folder wherever the tool loads skills from, or point the agent at `SKILL.md`. An agent without subagents runs the stages one after another.
-
-On Windows, replace `~` with `$env:USERPROFILE` in PowerShell.
-
-### Option C: any model API, no agent tool
+### Option B: on any model API, no agent tool
 
 ```bash
 git clone https://github.com/eli-quan/refine-review.git
-export DEEPSEEK_API_KEY=...            # or OPENAI_API_KEY, OPENROUTER_API_KEY, ANTHROPIC_API_KEY
+export DEEPSEEK_API_KEY=...        # or the key variable of your provider
 python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider deepseek
 python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider openai --model <model-name>
-python refine-review/scripts/run_pipeline.py paper/draft.pdf --base-url http://localhost:11434/v1 --model <local-model> --api-key-env NONE
+python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider ollama --model <local-model>
 ```
 
 `run_pipeline.py` runs every stage as one chat call, in parallel where the pipeline allows, and writes the same run folder and report. It needs only the Python standard library plus PyMuPDF. Chat APIs have no web search, so this path skips the citation and literature passes.
 
-In every option, the report lands in `paper/refine_runs/draft_<timestamp>/report.md`. Before any model reads the paper, you confirm the mode, the cost and the converter.
+In both options, the report lands in `paper/refine_runs/draft_<timestamp>/report.md`, and you confirm the mode, the cost and the converter before any model reads the paper.
 
 ## Modes and cost
 
@@ -146,18 +173,23 @@ To benchmark your own run against a refine.ink export, use `scripts/compare_repo
 ## Repository layout
 
 ```
-SKILL.md              the orchestration steps Claude follows
+SKILL.md              the orchestration steps your agent follows
 prompts/              one prompt per agent stage (map, reviewers, verifier, refiner, harmonizer, overall, judge)
 references/           house style, label checklists, file formats
 scripts/              convert, segment, anchor quotes, assemble batches, render, parse, compare,
                       and run_pipeline.py (the whole pipeline on any OpenAI-compatible API)
 examples/             a sample report for a fictional paper
-NOTICE.md             provenance and independence statement
+NOTICE.md             copyright, provenance and independence statement
+LICENSE               Apache License 2.0
 ```
 
 ## Provenance
 
 This skill was written from refine.ink's public web pages, its public API documentation, the layout of a report export, and aggregate style counts from one report. It contains no refine.ink code, prompts or report text beyond fixed format elements. It is not a product of refine.ink. [NOTICE.md](NOTICE.md) gives the details.
+
+## License
+
+[Apache License 2.0](LICENSE). You may use, modify and redistribute the skill, including commercially, provided you keep the license and the [NOTICE.md](NOTICE.md) file.
 
 ## Contributing
 
