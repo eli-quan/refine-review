@@ -16,7 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from verify_quotes import Paper, anchor, norm_with_index  # noqa: E402
+from verify_quotes import anchor, norm_with_index  # noqa: E402
 
 SEVERITIES = ["critical", "major", "minor", "suggestion"]
 NATURES = ["error", "interpretation", "presentation", "more_work"]

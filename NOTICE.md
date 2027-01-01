@@ -24,7 +24,3 @@ The development followed clean-room principles in these respects: the work start
 ## Not affiliated
 
 "refine.ink" and "Refine" are names of a third-party service. They are used only to describe the workflow this skill is modelled on and the export format it is compatible with. This skill is not affiliated with, sponsored by or endorsed by refine.ink, and its reports are not refine.ink reports.
-
-## Limits of this notice
-
-This notice states how the skill was made. It is not legal advice and does not guarantee that any particular use is lawful. Anyone who plans to redistribute, publish or sell the skill, or to use it to compare against refine.ink output, should first read refine.ink's current terms of service and get their own advice if needed.

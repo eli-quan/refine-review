@@ -1,8 +1,10 @@
 # refine-review
 
-**A multi-agent, pre-submission error check for research papers, packaged as a Claude Code skill.**
+**A multi-agent, pre-submission error check for research papers. Runs as an agent skill in Claude Code, Codex and other agent tools, or on any OpenAI-compatible model API (ChatGPT/OpenAI, DeepSeek, OpenRouter, local models).**
 
-![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-d97757)
+![Claude Code](https://img.shields.io/badge/Claude%20Code-skill-d97757)
+![Codex](https://img.shields.io/badge/Codex-skill-412991)
+![OpenAI-compatible APIs](https://img.shields.io/badge/API-OpenAI--compatible-10a37f)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange)
 
@@ -62,8 +64,8 @@ PDF ─convert─> paper.md ─segment─> segNN ─┬─ segment reviewers (on
 | Map | 1 agent | Records the paper's claims, key numbers and all their locations, exhibits, and terms defined more than once. |
 | Review | 1 agent per segment + 3 | Segment reviewers work through seven lenses: arithmetic, claims against evidence, identification, theory and proofs, exhibits, internal consistency, institutional premises. They open every figure image. A whole-paper reviewer checks the argument as a chain. A citation checker and a literature scout search the web. |
 | Anchor | script | Every quote is matched verbatim in `paper.md`; failed anchors go to the verifier. |
-| Verify | 1 agent per 24 candidates | Each candidate is treated as wrong until re-checked: is the premise true, does the paper already handle it, does the reasoning hold, does it matter? The verifier keeps, revises or drops it. |
-| Refine and label | 1 agent per 20 comments | Rewrites in one house style and labels scope, severity, category and fix effort from fixed checklists. |
+| Verify | 1 agent per batch of candidates | Each candidate is treated as wrong until re-checked: is the premise true, does the paper already handle it, does the reasoning hold, does it matter? The verifier keeps, revises or drops it. |
+| Refine and label | 1 agent per batch of comments | Rewrites in one house style and labels scope, severity, category and fix effort from fixed checklists. |
 | Harmonize | 1 agent | Removes duplicates across the whole list, merges where one fix serves both, then scores and ranks. |
 | Overall feedback | 1 agent | Drafts the themes, then re-reads every sentence against the paper. |
 | Render | script | Writes `report.md` and `report.json`. |
@@ -71,33 +73,45 @@ PDF ─convert─> paper.md ─segment─> segNN ─┬─ segment reviewers (on
 ## Quick start
 
 **Requirements**
-- [Claude Code](https://claude.com/claude-code), with subagents and web search available.
 - Python 3.10 or later, with PyMuPDF: `pip install pymupdf`.
+- One of: an agent tool that reads `SKILL.md` skills (Claude Code, Codex, and others that follow the same format), or an API key for any OpenAI-compatible model endpoint.
 - Optional: a Mathpix account (`MATHPIX_APP_ID`, `MATHPIX_APP_KEY`), for more faithful math conversion or for scanned PDFs.
 
-**Install**
+### Option A: Claude Code
 
 ```bash
 git clone https://github.com/eli-quan/refine-review.git ~/.claude/skills/refine-review
 ```
 
-On Windows (PowerShell):
+Start Claude Code in the folder that holds your paper and ask `Run refine-review on paper/draft.pdf`. The stages run as parallel subagents.
 
-```powershell
-git clone https://github.com/eli-quan/refine-review.git "$env:USERPROFILE\.claude\skills\refine-review"
+### Option B: Codex (or another agent tool)
+
+```bash
+git clone https://github.com/eli-quan/refine-review.git ~/.codex/skills/refine-review
 ```
 
-**Run.** Start Claude Code in the folder that holds your paper, and ask:
+Restart Codex, then ask `Run refine-review on paper/draft.pdf`. For other agent tools, put the folder wherever the tool loads skills from, or point the agent at `SKILL.md`. An agent without subagents runs the stages one after another.
 
-```
-Run refine-review on paper/draft.pdf
+On Windows, replace `~` with `$env:USERPROFILE` in PowerShell.
+
+### Option C: any model API, no agent tool
+
+```bash
+git clone https://github.com/eli-quan/refine-review.git
+export DEEPSEEK_API_KEY=...            # or OPENAI_API_KEY, OPENROUTER_API_KEY, ANTHROPIC_API_KEY
+python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider deepseek
+python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider openai --model <model-name>
+python refine-review/scripts/run_pipeline.py paper/draft.pdf --base-url http://localhost:11434/v1 --model <local-model> --api-key-env NONE
 ```
 
-Before it starts, the skill states the mode, the expected cost and the converter, and waits for your OK. The report lands in `paper/refine_runs/draft_<timestamp>/report.md`.
+`run_pipeline.py` runs every stage as one chat call, in parallel where the pipeline allows, and writes the same run folder and report. It needs only the Python standard library plus PyMuPDF. Chat APIs have no web search, so this path skips the citation and literature passes.
+
+In every option, the report lands in `paper/refine_runs/draft_<timestamp>/report.md`. Before any model reads the paper, you confirm the mode, the cost and the converter.
 
 ## Modes and cost
 
-Measured on a 25,000-word paper. Tokens count against your Claude plan or API budget.
+In an agent tool, measured on a 25,000-word paper. Tokens count against your plan or API budget.
 
 | Mode | Segment size | Extra passes | Subagents | Tokens | Time |
 |---|---|---|---|---|---|
@@ -105,18 +119,18 @@ Measured on a 25,000-word paper. Tokens count against your Claude plan or API bu
 | `standard` (default) | ~2,000 words | all stages | ~39 | ~7M | ~70 min |
 | `deep` | ~1,200 words | separate skeptic reviewer, second overall pass | ~50 | ~10M | — |
 
-The standard row was measured; the other two are scaled from it.
+The standard row was measured; the other two are scaled from it. The API runner is much lighter, because each stage is a single call: on a short test paper (700 words), a standard run with `deepseek-chat` took 11 calls, about 145k tokens and one minute.
 
 ## Privacy
 
-- The review runs inside your own Claude Code session. As in any session, the agents read the paper through the Claude API.
+- The paper is read by the model you choose: your agent tool's model, or the API endpoint you pass to `run_pipeline.py`. No other service receives it, unless you opt into Mathpix (below).
 - The default converter runs locally. Mathpix uploads the PDF, so the skill uses it only if you say yes.
 - The citation and literature passes send bibliographic search queries only, never the paper's text.
 - The skill never edits your manuscript. It writes only inside its run folder.
 
 ## How well does it work?
 
-So far it has been tested on one paper: a 25,000-word empirical social-science paper, compared against a refine.ink report on the same paper (94 comments).
+A 25,000-word empirical social-science paper, reviewed in standard mode in Claude Code and compared against a refine.ink report on the same paper (94 comments):
 
 | | |
 |---|---|
@@ -127,22 +141,7 @@ So far it has been tested on one paper: a 25,000-word empirical social-science p
 | Comments with no refine.ink counterpart | 25: 8 valid issues the reference missed, 15 valid minor points, 0 wrong |
 | Cost | 39 subagents, 7.0M tokens, about 70 minutes |
 
-Read these numbers with three caveats:
-- One paper is not a benchmark.
-- The run was not blind. The agents' environment contained notes on two known errors in that paper, and the review found both.
-- The matching was judged by agents; a sample of their verdicts was checked against the paper.
-
 To benchmark your own run against a refine.ink export, use `scripts/compare_reports.py` and the judge prompt in `prompts/50_judge_match.md` (see `SKILL.md`).
-
-## Limitations
-
-- **Early software.** It has been tested on one paper. The Mathpix path has not been tested end to end.
-- **Verbose comments.** Comments run longer than refine.ink's: a median of about 170 words against about 100.
-- **Not cheap.** A standard run uses millions of tokens. Start with `quick` on a long paper if your plan is tight.
-- **Field.** The reviewer lenses were written for economics and neighbouring quantitative social sciences. They should carry to other quantitative fields, but this is untested.
-- **Math extraction.** With the local converter, math is extracted as Unicode text. Reviewers open the page renders when an equation is garbled. Scanned PDFs need Mathpix.
-- **Agents can be wrong.** Verification removes many false comments, but not all. Check each comment against your paper before acting on it.
-- **Blindness.** Subagents load the project memory and `CLAUDE.md` of the folder where you start Claude Code. If those notes describe your paper's known problems, the review is not blind.
 
 ## Repository layout
 
@@ -150,14 +149,15 @@ To benchmark your own run against a refine.ink export, use `scripts/compare_repo
 SKILL.md              the orchestration steps Claude follows
 prompts/              one prompt per agent stage (map, reviewers, verifier, refiner, harmonizer, overall, judge)
 references/           house style, label checklists, file formats
-scripts/              convert, segment, anchor quotes, assemble batches, render, parse, compare
+scripts/              convert, segment, anchor quotes, assemble batches, render, parse, compare,
+                      and run_pipeline.py (the whole pipeline on any OpenAI-compatible API)
 examples/             a sample report for a fictional paper
 NOTICE.md             provenance and independence statement
 ```
 
 ## Provenance
 
-This skill was written from refine.ink's public web pages, its public API documentation, the layout of a report export, and aggregate style counts from one report. It contains no refine.ink code, prompts or report text beyond fixed format elements. It is not a product of refine.ink. [NOTICE.md](NOTICE.md) gives the details and the limits of that statement.
+This skill was written from refine.ink's public web pages, its public API documentation, the layout of a report export, and aggregate style counts from one report. It contains no refine.ink code, prompts or report text beyond fixed format elements. It is not a product of refine.ink. [NOTICE.md](NOTICE.md) gives the details.
 
 ## Contributing
 

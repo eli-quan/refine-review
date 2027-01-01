@@ -1,6 +1,6 @@
 # Run folder and file formats
 
-Each review runs in its own folder, `RUN = <paper folder>/refine_runs/<paper-stem>_<YYYYMMDD-HHMM>/`. Every stage reads files and writes files. Subagents write their own output files and reply with a single line.
+Each review runs in its own folder, `RUN = <paper folder>/refine_runs/<paper-stem>_<YYYYMMDD-HHMM>/`. Every stage reads files and writes files. Each stage (a subagent in an agent tool, or one model call made by `scripts/run_pipeline.py`) writes its own output file.
 
 ```
 RUN/

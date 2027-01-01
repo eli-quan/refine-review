@@ -26,6 +26,7 @@ import statistics
 import subprocess
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 
 CAPTION = re.compile(r"^\s*(Appendix\s+)?(Table|Figure)\s+[A-Z]?\d+[.:]", re.M)
@@ -80,6 +81,10 @@ def convert_mathpix(pdf: Path, out: Path, warnings: list) -> str:
     def fetch(m):
         nonlocal k
         url = m.group(2)
+        host = urllib.parse.urlparse(url).hostname or ""
+        if not url.startswith("https://") or not (host == "mathpix.com" or host.endswith(".mathpix.com")):
+            warnings.append(f"image link left as is (not a Mathpix image): {url}")
+            return m.group(0)
         k += 1
         name = f"image_{k:03d}.jpg"
         try:
@@ -101,7 +106,7 @@ def _layout_text(pdf: Path, pno: int, page) -> str:
     """Fixed-width text of one page, keeping table columns aligned."""
     exe = shutil.which("pdftotext")
     if exe:
-        r = subprocess.run([exe, "-layout", "-enc", "UTF-8", "-eol", "unix", "-f", str(pno), "-l", str(pno), str(pdf), "-"],
+        r = subprocess.run([exe, "-layout", "-enc", "UTF-8", "-eol", "unix", "-f", str(pno), "-l", str(pno), str(Path(pdf).resolve()), "-"],
                            capture_output=True)
         if r.returncode == 0:
             return r.stdout.decode("utf-8", errors="replace").replace("\r\n", "\n")
