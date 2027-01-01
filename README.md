@@ -1,28 +1,98 @@
 # refine-review
 
-**A multi-agent, pre-submission error check for research papers, for any LLM.** Claude, GPT/ChatGPT, DeepSeek, Gemini, Qwen, Kimi, Mistral, Llama or any local model: run it as a skill in your agent tool, or point it at any model API.
+**Catch the errors in your paper before the referees do.**
+
+refine-review is an open-source, multi-agent review of a research paper before you submit it. A team of AI referees reads your manuscript section by section. Each concern is checked again by an agent that tries to prove it wrong, and only the ones that survive reach you. You get a ranked report in which every comment quotes the exact sentence it is about. It runs on the LLM you already use: Claude, GPT/ChatGPT, DeepSeek, Gemini, Qwen, Kimi, Mistral or a local model.
 
 ![Works with any LLM](https://img.shields.io/badge/works%20with-any%20LLM-2ea44f)
 ![Agent skill](https://img.shields.io/badge/agent-skill-d97757)
 ![OpenAI-compatible APIs](https://img.shields.io/badge/API-OpenAI--compatible-10a37f)
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)
-![Status: beta](https://img.shields.io/badge/status-beta-orange)
 
-refine-review reads your paper the way a careful referee does, one section at a time, and reports what is wrong before a referee finds it:
-- numbers that do not follow from your tables;
-- claims that go beyond the evidence, and comparison groups that do not identify what the text says;
-- propositions stated more strongly than their proofs show;
-- mislabeled figures, miscited references and missing literature.
+> **As good as a commercial reviewer, on your own model.** On a 25,000-word empirical paper, refine-review raised **88%** of the issues in a report from [refine.ink](https://www.refine.ink/), a commercial AI review service, including **95% of its major issues**. It also found **8 valid problems** that report missed. [Details below.](#how-well-does-it-work)
 
-Every comment meets three rules:
-- It quotes the exact passage it is about, and a script checks that the quote appears verbatim in the paper.
-- It has survived a verifier agent whose only job was to disprove it.
-- It carries a severity, a category and a fix-effort label, assigned from fixed checklists.
+### When you need it
 
-The report uses the same Markdown layout as a [refine.ink](https://www.refine.ink/) export, so you can set the two side by side.
+- **Before you submit** to a journal, or resubmit after a rejection.
+- **Before a job-market paper, thesis chapter or grant proposal** goes out.
+- **After a big revision**, when the numbers in the text, tables and appendix have drifted apart.
+- **Before you send a draft** to coauthors, your advisor or a discussant.
 
-> Independent implementation, built from public information. Not affiliated with or endorsed by refine.ink. See [NOTICE.md](NOTICE.md).
+### What it catches
+
+- **Numbers that do not add up:** sums, percentage conversions and elasticities that do not follow from your tables, and text that disagrees with the cell it cites.
+- **Claims that go further than the evidence:** an insignificant pre-trend read as proof of parallel trends, or a heterogeneity result read as proof of a mechanism.
+- **Identification problems:** comparison groups, treatment timing, clustering, and placebos too imprecise to rule anything out.
+- **Theory that overreaches:** propositions stated more strongly than the proofs show, with explicit counterexamples.
+- **Exhibits and consistency:** mislabeled axes and notes, terms defined two ways, cross-references to the wrong table.
+- **Citations and literature**, in agent tools with web search: miscited works, and published work your novelty claims leave out.
+
+### Why not just ask a chatbot?
+
+| | refine-review | One chat prompt | Commercial review service |
+|---|---|---|---|
+| A dedicated reviewer for every section | ✅ | ❌ one pass over the whole paper | ✅ |
+| Every concern re-checked by an agent trying to disprove it | ✅ | ❌ | ✅ |
+| Quotes verified verbatim against your paper, by script | ✅ | ❌ | ✅ |
+| Severity, category and fix-effort labels from fixed checklists | ✅ | ❌ | ✅ |
+| You choose the model | ✅ any LLM | ✅ | ❌ |
+| The paper goes only to the model you choose | ✅ | ✅ | ❌ uploaded to the service |
+| Open source you can read and change | ✅ Apache-2.0 | — | ❌ |
+| Cost | your model usage | your model usage | paid service |
+
+## Quick start
+
+### 1. Install it with one prompt
+
+Paste this into your agent tool (Claude Code, Codex or any coding agent):
+
+```text
+Install the refine-review skill from https://github.com/eli-quan/refine-review.
+1. Clone it into your skills folder: ~/.claude/skills/refine-review for Claude Code,
+   ~/.codex/skills/refine-review for Codex. For another tool, use the folder that tool
+   loads skills from, or ask me where to put it.
+2. Run: pip install pymupdf
+3. Read refine-review/SKILL.md and tell me in three lines what the skill does, what a run
+   costs, and the exact sentence I should type to start a review.
+```
+
+If your tool loads skills at start-up, restart it afterwards.
+
+### 2. Run a review
+
+Open the folder that holds your paper and ask:
+
+```text
+Run refine-review on paper/draft.pdf
+```
+
+Before any model reads the paper, the skill tells you the mode, the expected cost and the converter, and waits for your OK. The report lands in `paper/refine_runs/draft_<timestamp>/report.md`.
+
+### No agent tool? Use any model API
+
+```bash
+git clone https://github.com/eli-quan/refine-review.git && pip install pymupdf
+export DEEPSEEK_API_KEY=...        # or the key variable of your provider (table below)
+python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider deepseek
+python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider openai --model <model-name>
+python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider ollama --model <local-model>
+```
+
+`run_pipeline.py` runs every stage as one chat call, in parallel where it can, and writes the same run folder and report. It needs only the Python standard library plus PyMuPDF. Chat APIs have no web search, so this path skips the citation and literature passes.
+
+<details>
+<summary>Manual install</summary>
+
+| Tool | Command |
+|---|---|
+| Claude Code | `git clone https://github.com/eli-quan/refine-review.git ~/.claude/skills/refine-review` |
+| Codex | `git clone https://github.com/eli-quan/refine-review.git ~/.codex/skills/refine-review` |
+| other agent tools | clone it anywhere, then put it in the tool's skills folder or tell the agent to follow `refine-review/SKILL.md` |
+
+Then run `pip install pymupdf`. On Windows, replace `~` with `$env:USERPROFILE` in PowerShell. Optional: set `MATHPIX_APP_ID` and `MATHPIX_APP_KEY` for more faithful math conversion and for scanned PDFs.
+
+</details>
 
 ## What you get
 
@@ -97,45 +167,6 @@ Built-in presets of `run_pipeline.py`:
 
 Any other OpenAI-compatible server works with `--base-url` and `--api-key-env`, for example vLLM, LM Studio, or a provider's regional endpoint. Larger models with long context windows give better reviews: every stage reads the whole paper.
 
-## Quick start
-
-**Requirements**
-- Python 3.10 or later, with PyMuPDF: `pip install pymupdf`.
-- An agent tool that loads `SKILL.md` skills, or an API key for any model endpoint above.
-- Optional: a Mathpix account (`MATHPIX_APP_ID`, `MATHPIX_APP_KEY`), for more faithful math conversion or for scanned PDFs.
-
-### Option A: as a skill in your agent tool
-
-Clone the repository into the folder your tool loads skills from:
-
-| Tool | Command |
-|---|---|
-| Claude Code | `git clone https://github.com/eli-quan/refine-review.git ~/.claude/skills/refine-review` |
-| Codex | `git clone https://github.com/eli-quan/refine-review.git ~/.codex/skills/refine-review` |
-| other agent tools | clone it anywhere, then put it in the tool's skills folder or tell the agent to follow `refine-review/SKILL.md` |
-
-On Windows, replace `~` with `$env:USERPROFILE` in PowerShell. Restart the tool, open the folder that holds your paper, and ask:
-
-```
-Run refine-review on paper/draft.pdf
-```
-
-A tool that can launch subagents runs the review stages in parallel; one that cannot runs them one after another.
-
-### Option B: on any model API, no agent tool
-
-```bash
-git clone https://github.com/eli-quan/refine-review.git
-export DEEPSEEK_API_KEY=...        # or the key variable of your provider
-python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider deepseek
-python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider openai --model <model-name>
-python refine-review/scripts/run_pipeline.py paper/draft.pdf --provider ollama --model <local-model>
-```
-
-`run_pipeline.py` runs every stage as one chat call, in parallel where the pipeline allows, and writes the same run folder and report. It needs only the Python standard library plus PyMuPDF. Chat APIs have no web search, so this path skips the citation and literature passes.
-
-In both options, the report lands in `paper/refine_runs/draft_<timestamp>/report.md`, and you confirm the mode, the cost and the converter before any model reads the paper.
-
 ## Modes and cost
 
 In an agent tool, measured on a 25,000-word paper. Tokens count against your plan or API budget.
@@ -147,13 +178,6 @@ In an agent tool, measured on a 25,000-word paper. Tokens count against your pla
 | `deep` | ~1,200 words | separate skeptic reviewer, second overall pass | ~50 | ~10M | — |
 
 The standard row was measured; the other two are scaled from it. The API runner is much lighter, because each stage is a single call: on a short test paper (700 words), a standard run with `deepseek-chat` took 11 calls, about 145k tokens and one minute.
-
-## Privacy
-
-- The paper is read by the model you choose: your agent tool's model, or the API endpoint you pass to `run_pipeline.py`. No other service receives it, unless you opt into Mathpix (below).
-- The default converter runs locally. Mathpix uploads the PDF, so the skill uses it only if you say yes.
-- The citation and literature passes send bibliographic search queries only, never the paper's text.
-- The skill never edits your manuscript. It writes only inside its run folder.
 
 ## How well does it work?
 
@@ -170,6 +194,13 @@ A 25,000-word empirical social-science paper, reviewed in standard mode in Claud
 
 To benchmark your own run against a refine.ink export, use `scripts/compare_reports.py` and the judge prompt in `prompts/50_judge_match.md` (see `SKILL.md`).
 
+## Privacy
+
+- The paper is read by the model you choose: your agent tool's model, or the API endpoint you pass to `run_pipeline.py`. No other service receives it, unless you opt into Mathpix (below).
+- The default converter runs locally. Mathpix uploads the PDF, so the skill uses it only if you say yes.
+- The citation and literature passes send bibliographic search queries only, never the paper's text.
+- The skill never edits your manuscript. It writes only inside its run folder.
+
 ## Repository layout
 
 ```
@@ -179,17 +210,15 @@ references/           house style, label checklists, file formats
 scripts/              convert, segment, anchor quotes, assemble batches, render, parse, compare,
                       and run_pipeline.py (the whole pipeline on any OpenAI-compatible API)
 examples/             a sample report for a fictional paper
-NOTICE.md             copyright, provenance and independence statement
+NOTICE.md             copyright and independence statement
 LICENSE               Apache License 2.0
 ```
-
-## Provenance
-
-This skill was written from refine.ink's public web pages, its public API documentation, the layout of a report export, and aggregate style counts from one report. It contains no refine.ink code, prompts or report text beyond fixed format elements. It is not a product of refine.ink. [NOTICE.md](NOTICE.md) gives the details.
 
 ## License
 
 [Apache License 2.0](LICENSE). You may use, modify and redistribute the skill, including commercially, provided you keep the license and the [NOTICE.md](NOTICE.md) file.
+
+refine.ink is named only for comparison and format compatibility; this project is not affiliated with it.
 
 ## Contributing
 
