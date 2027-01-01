@@ -218,8 +218,6 @@ LICENSE               Apache License 2.0
 
 [Apache License 2.0](LICENSE). You may use, modify and redistribute the skill, including commercially, provided you keep the license and the [NOTICE.md](NOTICE.md) file.
 
-refine.ink is named only for comparison and format compatibility; this project is not affiliated with it.
-
 ## Contributing
 
 Issues and pull requests are welcome. The most useful contribution is a run on a paper from another field, with a note on what the review caught and what it missed.
